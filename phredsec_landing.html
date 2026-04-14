@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PhRedSec — AI-Powered Security Tools</title>
+<meta name="description" content="PhRedSec builds AI-powered autonomous security tools for bug bounty hunters and freelance pentesters. Products: PhantomRed, DocSentinel."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --red: #c0392b;
+    --red-bright: #e74c3c;
+    --red-dim: #7b241c;
+    --black: #080a0c;
+    --dark: #0d1117;
+    --dark2: #161b22;
+    --dark3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #484f58;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Bebas Neue', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    height: 60px;
+    background: rgba(8,10,12,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: var(--display);
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .nav-logo span { color: var(--red); }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--red); }
+
+  .nav-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red);
+    border: 1px solid var(--red-dim);
+    padding: 4px 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 48px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Grid background */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(192,57,43,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(192,57,43,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+  }
+
+  /* Red glow */
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 20%;
+    left: -10%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(192,57,43,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 1px;
+    background: var(--red);
+  }
+
+  .hero-title {
+    font-family: var(--display);
+    font-size: clamp(80px, 12vw, 160px);
+    line-height: 0.9;
+    letter-spacing: 4px;
+    color: var(--text);
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-title span {
+    color: var(--red);
+    position: relative;
+  }
+
+  .hero-title span::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--red);
+    opacity: 0.4;
+  }
+
+  .hero-sub {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-desc {
+    max-width: 540px;
+    font-size: 17px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    margin-bottom: 48px;
+    position: relative;
+    z-index: 1;
+    border-left: 2px solid var(--red-dim);
+    padding-left: 20px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn-primary {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: white;
+    background: var(--red);
+    border: none;
+    padding: 14px 32px;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.1s;
+    display: inline-block;
+    cursor: crosshair;
+  }
+
+  .btn-primary:hover {
+    background: var(--red-bright);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 14px 32px;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+    display: inline-block;
+    cursor: crosshair;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--red-dim);
+    color: var(--text);
+  }
+
+  /* STATS STRIP */
+  .stats-strip {
+    background: var(--dark2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 48px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+  }
+
+  .stat {
+    padding: 0 32px;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat:first-child { padding-left: 0; }
+  .stat:last-child { border-right: none; }
+
+  .stat-number {
+    font-family: var(--display);
+    font-size: 48px;
+    color: var(--red);
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* PRODUCTS */
+  .products {
+    padding: 100px 48px;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    max-width: 80px;
+  }
+
+  .section-title {
+    font-family: var(--display);
+    font-size: clamp(40px, 6vw, 72px);
+    letter-spacing: 3px;
+    margin-bottom: 60px;
+    color: var(--text);
+  }
+
+  .products-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+
+  .product-card {
+    background: var(--dark2);
+    border: 1px solid var(--border);
+    padding: 48px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+    text-decoration: none;
+    display: block;
+    color: var(--text);
+  }
+
+  .product-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  .product-card:hover {
+    border-color: var(--red-dim);
+  }
+
+  .product-card:hover::before {
+    transform: scaleX(1);
+  }
+
+  /* Corner decoration */
+  .product-card::after {
+    content: attr(data-index);
+    position: absolute;
+    bottom: 24px;
+    right: 32px;
+    font-family: var(--display);
+    font-size: 120px;
+    color: rgba(192,57,43,0.04);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .product-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--red);
+    border: 1px solid var(--red-dim);
+    padding: 4px 10px;
+    display: inline-block;
+    margin-bottom: 24px;
+  }
+
+  .product-name {
+    font-family: var(--display);
+    font-size: 56px;
+    letter-spacing: 3px;
+    margin-bottom: 16px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .product-domain {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--red-dim);
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+  }
+
+  .product-desc {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    margin-bottom: 32px;
+    max-width: 380px;
+  }
+
+  .product-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 36px;
+  }
+
+  .product-features li {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .product-features li::before {
+    content: '→';
+    color: var(--red);
+    font-size: 11px;
+  }
+
+  .product-link {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--red);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: gap 0.2s;
+  }
+
+  .product-card:hover .product-link { gap: 14px; }
+
+  /* RESEARCH */
+  .research {
+    padding: 80px 48px;
+    background: var(--dark2);
+    border-top: 1px solid var(--border);
+  }
+
+  .research-card {
+    border: 1px solid var(--border);
+    padding: 40px;
+    display: flex;
+    align-items: flex-start;
+    gap: 40px;
+    background: var(--dark);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .research-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--red);
+  }
+
+  .research-icon {
+    font-family: var(--display);
+    font-size: 64px;
+    color: var(--red);
+    line-height: 1;
+    opacity: 0.6;
+    flex-shrink: 0;
+    letter-spacing: 2px;
+  }
+
+  .research-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .research-title {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+
+  .research-abstract {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    margin-bottom: 24px;
+    max-width: 600px;
+  }
+
+  .research-links {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .research-link {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-decoration: none;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 2px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .research-link:hover {
+    color: var(--red);
+    border-color: var(--red-dim);
+  }
+
+  /* ETHICAL FRAMEWORK */
+  .ethics {
+    padding: 100px 48px;
+  }
+
+  .ethics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    margin-top: 48px;
+  }
+
+  .ethics-item {
+    background: var(--dark);
+    padding: 40px 32px;
+    position: relative;
+  }
+
+  .ethics-num {
+    font-family: var(--display);
+    font-size: 80px;
+    color: rgba(192,57,43,0.08);
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    line-height: 1;
+    letter-spacing: 2px;
+  }
+
+  .ethics-icon {
+    font-size: 24px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .ethics-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--red);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  .ethics-desc {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 48px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .footer-logo {
+    font-family: var(--display);
+    font-size: 32px;
+    letter-spacing: 3px;
+    color: var(--text);
+  }
+
+  .footer-logo span { color: var(--red); }
+
+  .footer-info {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    line-height: 1.8;
+    text-align: right;
+  }
+
+  .footer-info a {
+    color: var(--red-dim);
+    text-decoration: none;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-eyebrow { animation: fadeUp 0.6s ease 0.1s both; }
+  .hero-title   { animation: fadeUp 0.6s ease 0.2s both; }
+  .hero-sub     { animation: fadeUp 0.6s ease 0.3s both; }
+  .hero-desc    { animation: fadeUp 0.6s ease 0.4s both; }
+  .hero-actions { animation: fadeUp 0.6s ease 0.5s both; }
+
+  /* Blinking cursor */
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 3px;
+    height: 1em;
+    background: var(--red);
+    margin-left: 4px;
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+
+  /* Terminal typing */
+  .terminal {
+    position: absolute;
+    right: 48px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--dark2);
+    border: 1px solid var(--border);
+    width: 380px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    z-index: 1;
+  }
+
+  .terminal-bar {
+    background: var(--dark3);
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .terminal-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  .terminal-body {
+    padding: 20px;
+    line-height: 2;
+  }
+
+  .t-red { color: var(--red); }
+  .t-green { color: #3fb950; }
+  .t-yellow { color: #d29922; }
+  .t-dim { color: var(--text-dim); }
+
+  @media (max-width: 900px) {
+    .terminal { display: none; }
+    .products-grid { grid-template-columns: 1fr; }
+    .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    .ethics-grid { grid-template-columns: 1fr; }
+    nav { padding: 0 24px; }
+    .hero, .products, .research, .ethics, footer { padding-left: 24px; padding-right: 24px; }
+    .stats-strip { padding-left: 24px; padding-right: 24px; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">Ph<span>Red</span>Sec</a>
+  <ul class="nav-links">
+    <li><a href="#products">Products</a></li>
+    <li><a href="#research">Research</a></li>
+    <li><a href="#ethics">Ethics</a></li>
+    <li><a href="https://github.com/adityamachiraju4/phantomred" target="_blank">GitHub</a></li>
+  </ul>
+  <div class="nav-badge">TM Pending</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+
+  <!-- Terminal widget -->
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="terminal-dot" style="background:#ff5f57"></div>
+      <div class="terminal-dot" style="background:#febc2e"></div>
+      <div class="terminal-dot" style="background:#28c840"></div>
+      <span style="margin-left:8px;font-size:11px;color:var(--text-dim)">phantomred — scan</span>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-green">$</span> phantomred --mode full --target scanme.nmap.org</div>
+      <div class="t-dim">→ Scope check... <span class="t-green">authorized</span></div>
+      <div class="t-dim">→ Consent gate... <span class="t-green">YES</span></div>
+      <div class="t-dim">→ Recon pipeline... <span class="t-yellow">running</span></div>
+      <div class="t-dim">→ Nmap scan... <span class="t-green">2 ports</span></div>
+      <div class="t-dim">→ Nuclei... <span class="t-red">CVE-2023-48795</span></div>
+      <div class="t-dim">→ FFUF... <span class="t-red">/.htaccess [403]</span></div>
+      <div class="t-dim">→ AI analysis... <span class="t-green">dispatching</span></div>
+      <div class="t-dim">→ Report generated</div>
+      <div>&nbsp;</div>
+      <div><span class="t-green">✓</span> 6 findings in <span class="t-yellow">4m 12s</span><span class="cursor"></span></div>
+    </div>
+  </div>
+
+  <div class="hero-eyebrow">AI-Powered Security Research</div>
+
+  <h1 class="hero-title">
+    Ph<span>Red</span><br/>Sec
+  </h1>
+
+  <p class="hero-sub">Autonomous Security Intelligence — Est. 2026</p>
+
+  <p class="hero-desc">
+    Building the next generation of AI-powered security tools for bug bounty hunters
+    and freelance pentesters. Two products. One mission — make professional-grade
+    security accessible to everyone.
+  </p>
+
+  <div class="hero-actions">
+    <a href="https://phantomred.com" class="btn-primary" target="_blank">PhantomRed →</a>
+    <a href="https://docsentinel.in" class="btn-secondary" target="_blank">DocSentinel →</a>
+    <a href="https://doi.org/10.5281/zenodo.19562302" class="btn-secondary" target="_blank">Research Paper →</a>
+  </div>
+
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip">
+  <div class="stat">
+    <div class="stat-number">6</div>
+    <div class="stat-label">Findings in 4 minutes</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number">10K+</div>
+    <div class="stat-label">Nuclei CVE Templates</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number">8B</div>
+    <div class="stat-label">Llama 3 Parameters</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number">2</div>
+    <div class="stat-label">Products in Production</div>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<section class="products" id="products">
+  <div class="section-label">Our Products</div>
+  <h2 class="section-title">Two Tools.<br/>One Mission.</h2>
+
+  <div class="products-grid">
+
+    <!-- PhantomRed -->
+    <a href="https://phantomred.com" class="product-card" data-index="01" target="_blank">
+      <div class="product-tag">Pentesting Platform</div>
+      <div class="product-name">PHANTOM<br/>RED</div>
+      <div class="product-domain">phantomred.com</div>
+      <p class="product-desc">
+        Autonomous AI penetration testing platform. Chains Llama 3 8B with
+        Nmap, Nuclei, FFUF, and SQLMap into a full end-to-end pipeline with
+        a consent-first ethical framework.
+      </p>
+      <ul class="product-features">
+        <li>ReAct agent loop with Llama 3 8B</li>
+        <li>Parallel scanning via ThreadPoolExecutor</li>
+        <li>Consent gate + scope.json enforcement</li>
+        <li>Critical infrastructure blocklist</li>
+        <li>CVSS-sorted Markdown reports</li>
+        <li>Free tier — 10 scans/month</li>
+      </ul>
+      <span class="product-link">Visit PhantomRed →</span>
+    </a>
+
+    <!-- DocSentinel -->
+    <a href="https://docsentinel.in" class="product-card" data-index="02" target="_blank">
+      <div class="product-tag">Document Security</div>
+      <div class="product-name">DOC<br/>SENTINEL</div>
+      <div class="product-domain">docsentinel.in</div>
+      <p class="product-desc">
+        AI-powered document security and monitoring platform. Detect sensitive
+        data exposure, monitor document access, and enforce data governance
+        policies automatically.
+      </p>
+      <ul class="product-features">
+        <li>AI-powered document analysis</li>
+        <li>Sensitive data detection</li>
+        <li>Access monitoring & alerts</li>
+        <li>Data governance enforcement</li>
+        <li>Audit trail generation</li>
+        <li>Built for compliance teams</li>
+      </ul>
+      <span class="product-link">Visit DocSentinel →</span>
+    </a>
+
+  </div>
+</section>
+
+<!-- RESEARCH -->
+<section class="research" id="research">
+  <div class="section-label">Published Research</div>
+  <h2 class="section-title" style="margin-bottom:32px">Peer-Reviewed<br/>& Open Access</h2>
+
+  <div class="research-card">
+    <div class="research-icon">DOI</div>
+    <div>
+      <div class="research-meta">Zenodo · April 14, 2026 · cs.CR · Open Access</div>
+      <div class="research-title">
+        PhantomRed: An Autonomous AI-Powered Penetration Testing Platform
+        with a Consent-First Ethical Framework
+      </div>
+      <p class="research-abstract">
+        Evaluated on the authorized target scanme.nmap.org, PhantomRed surfaces
+        6 findings — including CVE-2023-48795 (CVSS 5.9) — in 4 minutes 12 seconds,
+        compared to 30–45 minutes for an experienced manual tester. The platform
+        implements a consent-first ethical framework with hard scope enforcement,
+        infrastructure blocklisting, and full audit logging.
+      </p>
+      <div class="research-links">
+        <a href="https://doi.org/10.5281/zenodo.19562302" class="research-link" target="_blank">
+          DOI: 10.5281/zenodo.19562302 ↗
+        </a>
+        <a href="https://ssrn.com/abstract=6572800" class="research-link" target="_blank">
+          SSRN: 6572800 ↗
+        </a>
+        <a href="https://github.com/adityamachiraju4/phantomred" class="research-link" target="_blank">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ETHICS -->
+<section class="ethics" id="ethics">
+  <div class="section-label">Ethical Framework</div>
+  <h2 class="section-title">Security With<br/>Responsibility.</h2>
+
+  <div class="ethics-grid">
+    <div class="ethics-item">
+      <div class="ethics-num">01</div>
+      <span class="ethics-icon">⚠</span>
+      <div class="ethics-title">Consent Gate</div>
+      <p class="ethics-desc">
+        Every scan requires explicit confirmation. Users must type YES before any
+        tool is invoked. The API requires consent:true in every request body.
+      </p>
+    </div>
+    <div class="ethics-item">
+      <div class="ethics-num">02</div>
+      <span class="ethics-icon">📋</span>
+      <div class="ethics-title">Scope Enforcement</div>
+      <p class="ethics-desc">
+        All targets must be pre-authorized in scope.json. Any target outside
+        the manifest is rejected at the entry layer — before any tool runs.
+      </p>
+    </div>
+    <div class="ethics-item">
+      <div class="ethics-num">03</div>
+      <span class="ethics-icon">🛡</span>
+      <div class="ethics-title">Infrastructure Blocklist</div>
+      <p class="ethics-desc">
+        AWS, Google Cloud, Azure, Cloudflare, Apple, and other critical
+        infrastructure is hardcoded blocked at the API level. Cannot be overridden.
+      </p>
+    </div>
+    <div class="ethics-item">
+      <div class="ethics-num">04</div>
+      <span class="ethics-icon">📊</span>
+      <div class="ethics-title">Scan Quotas</div>
+      <p class="ethics-desc">
+        Free tier: 10 scans/month. Pro tier: 100 scans/month. Enforced at
+        API level before any job is enqueued. Prevents automated abuse.
+      </p>
+    </div>
+    <div class="ethics-item">
+      <div class="ethics-num">05</div>
+      <span class="ethics-icon">📝</span>
+      <div class="ethics-title">Audit Logging</div>
+      <p class="ethics-desc">
+        Every scan submission records a legal responsibility acknowledgment
+        with timestamp and source IP. Stored with the scan record permanently.
+      </p>
+    </div>
+    <div class="ethics-item">
+      <div class="ethics-num">06</div>
+      <span class="ethics-icon">🔒</span>
+      <div class="ethics-title">Local Inference</div>
+      <p class="ethics-desc">
+        Llama 3 8B runs entirely on-device via Ollama. Pentest findings
+        never leave your machine. Zero data exfiltration risk.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-logo">Ph<span>Red</span>Sec</div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-top:8px;letter-spacing:1px;">
+      AI-Powered Security Intelligence
+    </div>
+  </div>
+  <div class="footer-info">
+    © 2026 Aditya Machiraju / PhRedSec™<br/>
+    PhRedSec™ Trademark Pending — India Class 42<br/>
+    PhantomRed is a product of PhRedSec<br/>
+    <a href="mailto:adityamachiraju4@gmail.com">adityamachiraju4@gmail.com</a><br/>
+    <a href="https://doi.org/10.5281/zenodo.19562302">Research DOI ↗</a> &nbsp;·&nbsp;
+    <a href="https://github.com/adityamachiraju4/phantomred">GitHub ↗</a>
+  </div>
+</footer>
+
+</body>
+</html>
